@@ -42,7 +42,10 @@ final class MN_MirajWoman_Helper {
 
 
     /**
-     * Get women category tree.
+     * Get women category tree (root + every descendant).
+     *
+     * Uses a manual parent-chain walk so it works for any
+     * depth and never relies on get_ancestors().
      */
     public static function women_category_ids(): array {
 
@@ -52,30 +55,69 @@ final class MN_MirajWoman_Helper {
             return $ids;
         }
 
+        $root_id = MN_MIRAJWOMAN_CATEGORY_ID;
+
         $ids = [
-            MN_MIRAJWOMAN_CATEGORY_ID
+            $root_id
         ];
 
-        $children = get_terms([
+        $terms = get_terms([
             'taxonomy'   => 'product_cat',
-            'child_of'   => MN_MIRAJWOMAN_CATEGORY_ID,
             'hide_empty' => false,
-            'fields'     => 'ids',
+            'fields'     => 'all',
+            'number'     => 0,
         ]);
 
-        if (!is_wp_error($children)) {
-
-            $ids = array_merge(
-                $ids,
-                array_map('intval', $children)
-            );
+        if (is_wp_error($terms)) {
+            return $ids;
         }
 
-        $ids = array_values(
-            array_unique($ids)
-        );
+        $map = [];
 
-        return $ids;
+        foreach ($terms as $term) {
+            $map[(int) $term->term_id] = $term;
+        }
+
+        foreach ($terms as $term) {
+
+            $term_id = (int) $term->term_id;
+
+            if ($term_id === $root_id) {
+                continue;
+            }
+
+            $parent_id = (int) $term->parent;
+
+            $visited = [];
+
+            while ($parent_id > 0) {
+
+                if (isset($visited[$parent_id])) {
+                    break;
+                }
+
+                $visited[$parent_id] = true;
+
+                if ($parent_id === $root_id) {
+
+                    $ids[] = $term_id;
+
+                    break;
+                }
+
+                if (!isset($map[$parent_id])) {
+                    break;
+                }
+
+                $parent_id = (int) $map[$parent_id]->parent;
+            }
+        }
+
+        return array_values(
+            array_unique(
+                array_map('intval', $ids)
+            )
+        );
     }
 
 
@@ -86,20 +128,9 @@ final class MN_MirajWoman_Helper {
         int $term_id
     ): bool {
 
-        if (
-            $term_id === MN_MIRAJWOMAN_CATEGORY_ID
-        ) {
-            return true;
-        }
-
-        $ancestors = get_ancestors(
-            $term_id,
-            'product_cat'
-        );
-
         return in_array(
-            MN_MIRAJWOMAN_CATEGORY_ID,
-            array_map('intval', $ancestors),
+            $term_id,
+            array_map('intval', self::women_category_ids()),
             true
         );
     }
@@ -230,6 +261,10 @@ final class MN_MirajWoman_Helper {
 
     /**
      * Check if order has women products.
+     *
+     * Falls back to the saved snapshot so that an order
+     * is still recognised as a "women order" even if the
+     * live product categories changed after checkout.
      */
     public static function order_has_women_items(
         WC_Order $order
@@ -237,6 +272,9 @@ final class MN_MirajWoman_Helper {
 
         return !empty(
             self::get_women_items($order)
+        )
+        || !empty(
+            self::get_saved_women_items($order)
         );
     }
 

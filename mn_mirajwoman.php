@@ -2,14 +2,14 @@
 /**
  * Plugin Name: MN Miraj Woman
  * Description: مدیریت مستقل محصولات، دسته‌بندی‌ها و سفارشات بانوان معراج در WooCommerce
- * Version: 1.0.0
+ * Version: 1.0.2
  * Author: Mojtaba Nazarzade
  * Text Domain: mn-mirajwoman
  */
 
 defined('ABSPATH') || exit;
 
-define('MN_MIRAJWOMAN_VERSION', '1.0.0');
+define('MN_MIRAJWOMAN_VERSION', '1.0.2');
 define('MN_MIRAJWOMAN_FILE', __FILE__);
 define('MN_MIRAJWOMAN_PATH', plugin_dir_path(__FILE__));
 define('MN_MIRAJWOMAN_URL', plugin_dir_url(__FILE__));
@@ -33,6 +33,16 @@ define('MN_MIRAJWOMAN_ORDER_STATUS', 'wc-women-completed');
  * Order meta containing women order items snapshot.
  */
 define('MN_MIRAJWOMAN_ITEMS_META', 'womenitems');
+
+/**
+ * Order meta flag marking an order as a women order.
+ */
+define('MN_MIRAJWOMAN_IS_WOMAN_META', 'iswoman');
+
+/**
+ * Maximum number of orders to scan for the women lists.
+ */
+define('MN_MIRAJWOMAN_ORDERS_LIMIT', 100);
 
 
 require_once MN_MIRAJWOMAN_PATH . 'includes/class-mn-mirajwoman-role.php';

@@ -48,19 +48,6 @@ final class MN_MirajWoman_Products
         );
 
         /*
-         * Add/Edit product category UI.
-         */
-        add_action(
-            'admin_footer-post.php',
-            [$this, 'filter_category_ui']
-        );
-
-        add_action(
-            'admin_footer-post-new.php',
-            [$this, 'filter_category_ui']
-        );
-
-        /*
          * Product admin row count.
          */
         add_filter(

@@ -14,3 +14,136 @@
 .mn-women-order-items {
     margin-top: 10px;
 }
+
+.mn-status {
+    padding: 2px 8px;
+    border-radius: 3px;
+    font-size: 12px;
+    font-weight: 600;
+}
+
+.mn-status-progress {
+    background: #fff8e5;
+    color: #996800;
+}
+
+.mn-status-done {
+    background: #e5f5e9;
+    color: #1a7f37;
+}
+
+/* Order quick view */
+.mn-qv-overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 999999;
+    display: none;
+    background: rgba(0, 0, 0, 0.55);
+}
+
+.mn-qv-overlay.open {
+    display: block;
+}
+
+.mn-qv-modal {
+    position: fixed;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    z-index: 1000000;
+    display: none;
+    width: 760px;
+    max-width: 94vw;
+    max-height: 90vh;
+    overflow: auto;
+    background: #fff;
+    border-radius: 8px;
+    box-shadow: 0 12px 40px rgba(0, 0, 0, 0.35);
+    padding: 20px 24px;
+    box-sizing: border-box;
+}
+
+.mn-qv-modal.open {
+    display: block;
+}
+
+.mn-qv-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    border-bottom: 1px solid #eee;
+    padding-bottom: 12px;
+    margin-bottom: 14px;
+}
+
+.mn-qv-head h2 {
+    margin: 0;
+    font-size: 18px;
+}
+
+.mn-qv-status {
+    font-size: 12px;
+    color: #555;
+    background: #f0f0f1;
+    border-radius: 3px;
+    padding: 2px 8px;
+    margin-right: 6px;
+}
+
+.mn-qv-close {
+    cursor: pointer;
+    font-size: 24px;
+    line-height: 1;
+    border: 0;
+    background: none;
+    color: #888;
+}
+
+.mn-qv-meta {
+    display: flex;
+    gap: 24px;
+    flex-wrap: wrap;
+    margin-bottom: 12px;
+    font-size: 13px;
+}
+
+.mn-qv-address {
+    font-size: 13px;
+    margin-bottom: 10px;
+}
+
+.mn-qv-items {
+    border-top: 1px solid #eee;
+    padding-top: 12px;
+    margin-top: 4px;
+}
+
+.mn-qv-items h3 {
+    margin: 0 0 8px;
+    font-size: 15px;
+}
+
+.mn-qv-items table {
+    width: 100%;
+    border-collapse: collapse;
+}
+
+.mn-qv-items th,
+.mn-qv-items td {
+    text-align: right;
+    padding: 6px 8px;
+    border-bottom: 1px solid #f0f0f0;
+    font-size: 13px;
+    vertical-align: top;
+}
+
+.mn-qv-items .wc-order-item-meta {
+    margin-top: 3px;
+}
+
+.mn-qv-items .wc-order-item-meta th,
+.mn-qv-items .wc-order-item-meta td {
+    padding: 1px 4px;
+    font-size: 12px;
+    color: #666;
+}

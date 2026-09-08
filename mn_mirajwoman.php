@@ -37,7 +37,7 @@ define('MN_MIRAJWOMAN_ITEMS_META', 'womenitems');
 /**
  * Order meta flag marking an order as a women order.
  */
-define('MN_MIRAJWOMAN_IS_WOMAN_META', 'iswoman');
+define('MN_MIRAJWOMAN_IS_WOMAN_META', 'isWoman');
 
 /**
  * Maximum number of orders to scan for the women lists.

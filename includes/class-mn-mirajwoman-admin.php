@@ -13,6 +13,12 @@ final class MN_MirajWoman_Admin {
         );
 
         add_action(
+            'admin_menu',
+            [$this, 'remove_woocommerce_menus'],
+            100
+        );
+
+        add_action(
             'admin_enqueue_scripts',
             [$this, 'enqueue_assets']
         );
@@ -52,64 +58,75 @@ final class MN_MirajWoman_Admin {
         }
 
         /*
-         * Main WooCommerce submenu.
+         * Top-level: معراج بانوان.
          */
-        add_submenu_page(
-            'woocommerce',
+        add_menu_page(
             'معراج بانوان',
             'معراج بانوان',
             'manage_miraj_woman',
             'mn-mirajwoman',
-            [$this, 'dashboard']
+            [$this, 'dashboard'],
+            'dashicons-welcome-learn-more',
+            26
         );
 
         /*
-         * Pending orders.
+         * Top-level: سفارشات.
          */
-        add_submenu_page(
-            'woocommerce',
-            'سفارشات در انتظار بانوان',
-            'سفارشات در انتظار',
+        add_menu_page(
+            'سفارشات بانوان',
+            'سفارشات',
             'manage_miraj_woman',
             'mn-mirajwoman-orders',
-            [$this, 'pending_orders']
+            [$this, 'orders'],
+            'dashicons-cart',
+            27
         );
 
         /*
-         * Completed orders.
+         * Top-level: محصولات بانوان.
          */
-        add_submenu_page(
-            'woocommerce',
-            'سفارشات تکمیل‌شده بانوان',
-            'سفارشات تکمیل‌شده',
-            'manage_miraj_woman',
-            'mn-mirajwoman-completed',
-            [$this, 'completed_orders']
-        );
-
-        /*
-         * Women products.
-         */
-        add_submenu_page(
-            'woocommerce',
+        add_menu_page(
             'محصولات بانوان',
             'محصولات بانوان',
             'manage_miraj_woman',
             'mn-mirajwoman-products',
-            [$this, 'products']
+            [$this, 'products'],
+            'dashicons-products',
+            28
         );
 
         /*
-         * Women categories.
+         * Top-level: دسته‌بندی‌های بانوان.
          */
-        add_submenu_page(
-            'woocommerce',
+        add_menu_page(
             'دسته‌بندی‌های بانوان',
             'دسته‌بندی‌های بانوان',
             'manage_miraj_woman',
             'mn-mirajwoman-women-categories',
-            [$this, 'categories']
+            [$this, 'categories'],
+            'dashicons-category',
+            29
         );
+    }
+
+
+    /**
+     * Hide the native WooCommerce menus so the women manager
+     * only sees the custom top-level items.
+     */
+    public function remove_woocommerce_menus(): void {
+
+        if (
+            !MN_MirajWoman_Helper::is_women_manager()
+        ) {
+            return;
+        }
+
+        remove_menu_page('woocommerce');
+        remove_menu_page('edit.php?post_type=shop_order');
+        remove_menu_page('edit.php?post_type=product');
+        remove_menu_page('wc-orders');
     }
 
 
@@ -145,8 +162,8 @@ final class MN_MirajWoman_Admin {
         }
 
         $cards = [
-            'سفارشات در انتظار' => count($pending),
-            'سفارشات تکمیل‌شده' => count($completed),
+            'سفارشات در انتظار' => $pending,
+            'سفارشات تکمیل‌شده' => $completed,
             'محصولات بانوان'    => count($products),
         ];
 
@@ -175,8 +192,7 @@ final class MN_MirajWoman_Admin {
         echo '<h2>دسترسی سریع</h2>';
 
         $links = [
-            'mn-mirajwoman-orders'          => 'سفارشات در انتظار',
-            'mn-mirajwoman-completed'       => 'سفارشات تکمیل‌شده',
+            'mn-mirajwoman-orders'          => 'سفارشات',
             'mn-mirajwoman-products'        => 'محصولات بانوان',
             'mn-mirajwoman-women-categories'=> 'دسته‌بندی‌های بانوان',
         ];
@@ -194,26 +210,18 @@ final class MN_MirajWoman_Admin {
     }
 
 
-    public function pending_orders(): void {
+    public function orders(): void {
 
-        $this->render_orders_table('pending');
-    }
-
-
-    public function completed_orders(): void {
-
-        $this->render_orders_table('completed');
+        $this->render_orders_table('all');
     }
 
 
     /**
-     * Render the women orders on the custom submenu pages.
+     * Render the women orders on the custom submenu page.
      */
     private function render_orders_table(
         string $view
     ): void {
-
-        $is_completed = $view === 'completed';
 
         $orders = MN_MirajWoman_Orders::get_women_orders(
             $view
@@ -221,11 +229,7 @@ final class MN_MirajWoman_Admin {
 
         echo '<div class="wrap">';
 
-        echo '<h1>';
-        echo $is_completed
-            ? 'سفارشات تکمیل‌شده بانوان'
-            : 'سفارشات در انتظار بانوان';
-        echo '</h1>';
+        echo '<h1>سفارشات بانوان</h1>';
 
         echo '<p class="description">نسخه افزونه: ';
         echo esc_html(MN_MIRAJWOMAN_VERSION);
@@ -245,25 +249,22 @@ final class MN_MirajWoman_Admin {
             echo '</p></div>';
         }
 
-        if (!$is_completed) {
+        $backfill_url = wp_nonce_url(
+            admin_url(
+                'admin-post.php?action=miraj_woman_backfill'
+            ),
+            'miraj_woman_backfill'
+        );
 
-            $backfill_url = wp_nonce_url(
-                admin_url(
-                    'admin-post.php?action=miraj_woman_backfill'
-                ),
-                'miraj_woman_backfill'
-            );
+        echo '<a class="button" href="' . esc_url($backfill_url) . '">';
+        echo 'به‌روزرسانی فلگ سفارش‌ها (۱۰۰ سفارش آخر)';
+        echo '</a>';
 
-            echo '<a class="button" href="' . esc_url($backfill_url) . '">';
-            echo 'به‌روزرسانی فلگ سفارش‌ها (۱۰۰ سفارش آخر)';
-            echo '</a>';
+        echo ' <span class="description">';
+        echo 'اگر سفارش ثبت شده ولی فلگ ندارد، این دکمه را بزنید.';
+        echo '</span>';
 
-            echo ' <span class="description">';
-            echo 'اگر سفارش ثبت شده ولی فلگ ندارد، این دکمه را بزنید.';
-            echo '</span>';
-
-            echo '<hr>';
-        }
+        echo '<hr>';
 
         if (empty($orders)) {
 
@@ -294,6 +295,7 @@ final class MN_MirajWoman_Admin {
         echo '<th>تاریخ</th>';
         echo '<th>مشتری</th>';
         echo '<th>مبلغ کل</th>';
+        echo '<th>وضعیت</th>';
         echo '<th>آیتم‌های بانوان</th>';
         echo '<th>عملیات</th>';
         echo '</tr>';
@@ -303,14 +305,14 @@ final class MN_MirajWoman_Admin {
 
         foreach ($orders as $order) {
 
+            $status = $order->get_status();
+
+            $is_in_progress = in_array($status, ['processing', 'pending', 'on-hold'], true);
+
             echo '<tr>';
 
             echo '<td>';
-            echo '<a href="' . esc_url(
-                $order->get_edit_order_url()
-            ) . '" target="_blank">';
             echo esc_html('#' . $order->get_order_number());
-            echo '</a>';
             echo '</td>';
 
             echo '<td>';
@@ -340,6 +342,16 @@ final class MN_MirajWoman_Admin {
             echo '</td>';
 
             echo '<td>';
+
+            if ($status === 'women-completed') {
+                echo '<span class="mn-status mn-status-done">تکمیل بانوان</span>';
+            } else {
+                echo '<span class="mn-status mn-status-progress">در حال انجام</span>';
+            }
+
+            echo '</td>';
+
+            echo '<td>';
             MN_MirajWoman_Orders::render_women_items(
                 $order
             );
@@ -347,7 +359,7 @@ final class MN_MirajWoman_Admin {
 
             echo '<td>';
 
-            if (!$is_completed) {
+            if ($is_in_progress) {
 
                 $complete_url = wp_nonce_url(
                     admin_url(
@@ -366,12 +378,11 @@ final class MN_MirajWoman_Admin {
                 echo ' ';
             }
 
-            echo '<a class="button button-small" ';
-            echo 'href="' . esc_url(
-                $order->get_edit_order_url()
-            ) . '" target="_blank">';
-            echo 'مشاهده';
-            echo '</a>';
+            echo '<button type="button" class="button button-small ';
+            echo 'mn-quickview-open" data-order-id="' .
+                (int) $order->get_id() . '">';
+            echo 'مشاهده سریع';
+            echo '</button>';
 
             echo '</td>';
 
@@ -380,6 +391,8 @@ final class MN_MirajWoman_Admin {
 
         echo '</tbody>';
         echo '</table>';
+
+        $this->render_quickview_assets();
 
         echo '</div>';
     }
@@ -391,7 +404,6 @@ final class MN_MirajWoman_Admin {
     public function handle_complete(): void {
 
         if (!is_user_logged_in()) {
-
             wp_safe_redirect(
                 wp_login_url()
             );
@@ -712,12 +724,24 @@ final class MN_MirajWoman_Admin {
 
         echo '<hr>';
 
-        $products = wc_get_products([
-            'category' => MN_MirajWoman_Helper::women_category_ids(),
-            'limit'    => 200,
-            'orderby'  => 'date',
-            'order'    => 'DESC',
+        $query = new WP_Query([
+            'post_type'      => 'product',
+            'post_status'    => 'publish',
+            'posts_per_page' => 200,
+            'orderby'        => 'date',
+            'order'          => 'DESC',
+            'tax_query'      => [
+                [
+                    'taxonomy'         => 'product_cat',
+                    'field'            => 'term_id',
+                    'terms'            => MN_MirajWoman_Helper::women_category_ids(),
+                    'operator'         => 'IN',
+                    'include_children' => false,
+                ],
+            ],
         ]);
+
+        $products = $query->posts;
 
         if (empty($products)) {
 
@@ -734,6 +758,7 @@ final class MN_MirajWoman_Admin {
 
         echo '<thead>';
         echo '<tr>';
+        echo '<th>تصویر</th>';
         echo '<th>شناسه</th>';
         echo '<th>نام محصول</th>';
         echo '<th>دسته‌بندی</th>';
@@ -747,13 +772,23 @@ final class MN_MirajWoman_Admin {
 
         foreach ($products as $product) {
 
-            $id = (int) $product->get_id();
+            $id = (int) $product->ID;
+
+            $product = wc_get_product($id);
+
+            if (!$product) {
+                continue;
+            }
 
             $edit_url = admin_url(
                 'post.php?post=' . $id . '&action=edit'
             );
 
             echo '<tr>';
+
+            echo '<td>';
+            echo $product->get_image('thumbnail');
+            echo '</td>';
 
             echo '<td>' . esc_html('#' . $id) . '</td>';
 
@@ -785,6 +820,124 @@ final class MN_MirajWoman_Admin {
         echo '</table>';
 
         echo '</div>';
+    }
+
+
+    /**
+     * Quick view: uses WooCommerce's native order-preview AJAX.
+     *
+     * The response is built by WC_AJAX::get_order_details() which
+     * requires the nonce action "woocommerce-preview-order".
+     */
+    private function render_quickview_assets(): void {
+
+        $ajax_url = admin_url('admin-ajax.php');
+        $nonce    = wp_create_nonce('woocommerce-preview-order');
+
+        echo '<div class="mn-qv-overlay" id="mn-qv-overlay"></div>';
+        echo '<div class="mn-qv-modal" id="mn-qv-modal" role="dialog"></div>';
+
+        ?>
+        <script>
+        (function () {
+            window.mnQV = {
+                ajax: <?php echo wp_json_encode($ajax_url); ?>,
+                action: 'woocommerce_get_order_details',
+                nonce: <?php echo wp_json_encode($nonce); ?>
+            };
+
+            function esc(v) {
+                var d = document.createElement('div');
+                d.textContent = String(v == null ? '' : v);
+                return d.innerHTML;
+            }
+
+            function close() {
+                var m = document.getElementById('mn-qv-modal');
+                var o = document.getElementById('mn-qv-overlay');
+                if (m) { m.classList.remove('open'); }
+                if (o) { o.classList.remove('open'); }
+            }
+
+            function open() {
+                var m = document.getElementById('mn-qv-modal');
+                var o = document.getElementById('mn-qv-overlay');
+                if (m) { m.classList.add('open'); }
+                if (o) { o.classList.add('open'); }
+            }
+
+            function render(d) {
+                var box = document.getElementById('mn-qv-modal');
+                if (!box) { return; }
+
+                var items = (d.item_html && d.item_html !== '')
+                    ? d.item_html
+                    : '<p>آیتمی پیدا نشد.</p>';
+
+                var html = '' +
+                    '<div class="mn-qv-head">' +
+                        '<h2>سفارش #' + esc(d.order_number) +
+                            ' <span class="mn-qv-status">' + esc(d.status_name) + '</span></h2>' +
+                        '<button type="button" class="mn-qv-close">&times;</button>' +
+                    '</div>' +
+                    '<div class="mn-qv-body">' +
+                        '<div class="mn-qv-meta">' +
+                            '<div><strong>پرداخت:</strong> ' + (d.payment_via || '-') + '</div>' +
+                            '<div><strong>ارسال:</strong> ' + esc(d.shipping_via || '-') + '</div>' +
+                        '</div>' +
+                        '<div class="mn-qv-address"><strong>آدرس:</strong><br>' +
+                            (d.formatted_billing_address || '-') + '</div>' +
+                        '<div class="mn-qv-address"><strong>آدرس ارسال:</strong><br>' +
+                            (d.formatted_shipping_address || '-') + '</div>' +
+                        '<div class="mn-qv-items"><h3>اقلام سفارش</h3>' + items + '</div>' +
+                    '</div>';
+
+                box.innerHTML = html;
+
+                var cb = box.querySelector('.mn-qv-close');
+                if (cb) { cb.addEventListener('click', close); }
+
+                open();
+            }
+
+            document.addEventListener('click', function (e) {
+                var btn = e.target.closest('.mn-quickview-open');
+                if (!btn) { return; }
+
+                var id = btn.getAttribute('data-order-id');
+                var cfg = window.mnQV || {};
+
+                var url = cfg.ajax +
+                    '?action=' + encodeURIComponent(cfg.action) +
+                    '&order_id=' + encodeURIComponent(id) +
+                    '&security=' + encodeURIComponent(cfg.nonce);
+
+                fetch(url)
+                    .then(function (r) { return r.text(); })
+                    .then(function (text) {
+                        var res = null;
+                        try { res = JSON.parse(text); } catch (err) { res = null; }
+
+                        if (res && res.success) {
+                            render(res.data);
+                            return;
+                        }
+
+                        alert((res && res.data && res.data.message) ||
+                            'خطا در دریافت سفارش' +
+                            (res ? '' : ' (پاسخ نامعتبر: "' + text.slice(0, 200) + '")'));
+                    })
+                    .catch(function (err) {
+                        alert('خطا در ارتباط با سرور: ' + (err && err.message ? err.message : 'نامشخص'));
+                    });
+            });
+
+            document.addEventListener('click', function (e) {
+                if (e.target.id === 'mn-qv-overlay') { close(); }
+            });
+        })();
+        </script>
+        <?php
     }
 
 

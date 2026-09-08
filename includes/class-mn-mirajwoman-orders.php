@@ -17,10 +17,69 @@ final class MN_MirajWoman_Orders
 
 
     /**
+     * Register the hooks that set the isWoman flag when an
+     * order is created or edited.
+     */
+    public function __construct() {
+
+        /*
+         * Fires after a checkout order is fully saved (works for
+         * both classic and block/Store-API checkout).
+         */
+        add_action(
+            'woocommerce_checkout_order_created',
+            [$this, 'mark_women_order_checkout'],
+            10,
+            1
+        );
+
+        /*
+         * Fires when an order is saved in the admin.
+         */
+        add_action(
+            'woocommerce_process_shop_order_meta',
+            [$this, 'mark_women_order_admin'],
+            10,
+            2
+        );
+    }
+
+
+    /**
+     * Set the isWoman flag right after checkout order creation.
+     */
+    public function mark_women_order_checkout(
+        $order
+    ): void {
+
+        if (!$order instanceof WC_Order) {
+            return;
+        }
+
+        self::refresh_women_flag($order);
+    }
+
+
+    /**
+     * Set the isWoman flag when an order is saved in admin.
+     */
+    public function mark_women_order_admin(
+        $post_id,
+        $post
+    ): void {
+
+        $order = wc_get_order($post_id);
+
+        if (!$order) {
+            return;
+        }
+
+        self::refresh_women_flag($order);
+    }
+
+
+    /**
      * Refresh isWoman flag for an order.
-     *
-     * IMPORTANT:
-     * Meta key is intentionally exactly "isWoman".
      */
     public static function refresh_women_flag(
         WC_Order $order
@@ -339,73 +398,90 @@ final class MN_MirajWoman_Orders
      *
      * isWoman === yes
      */
-    public static function get_women_orders(
-        string $view = 'pending'
-    ): array {
+public static function get_women_orders(
+    string $view = 'pending'
+): array {
 
-        $status = $view === 'completed'
-            ? 'women-completed'
-            : 'processing';
+    $statuses = $view === 'completed'
+        ? ['women-completed']
+        : (
+            $view === 'all'
+            ? ['processing', 'women-completed']
+            : ['processing']
+        );
+
+    /*
+     * فقط سفارش‌هایی که:
+     *
+     * status = مشخص‌شده
+     * AND
+     * isWoman = yes
+     *
+     * هستند.
+     */
+    $orders = wc_get_orders([
+        'status'     => $statuses,
+        'limit'      => -1,
+        'orderby'    => 'date',
+        'order'      => 'DESC',
+        'meta_key'   => 'isWoman',
+        'meta_value' => 'yes',
+        'return'     => 'objects',
+    ]);
+
+    if (empty($orders)) {
+        return [];
+    }
+
+    $result = [];
+
+    foreach ($orders as $order) {
+
+        if (!$order instanceof WC_Order) {
+            continue;
+        }
 
         /*
-         * First query only by status.
-         *
-         * We intentionally don't rely exclusively on meta_query.
+         * وضعیت باید دقیقاً همان چیزی باشد
+         * که این صفحه می‌خواهد.
          */
-        $orders = wc_get_orders([
-            'status'  => $status,
-            'limit'   => -1,
-            'orderby' => 'date',
-            'order'   => 'DESC',
-            'return'  => 'objects',
-        ]);
-
-        if (empty($orders)) {
-            return [];
+        if (!in_array($order->get_status(), $statuses, true)) {
+            continue;
         }
 
-        $women_orders = [];
+        /*
+         * تمام metaهای سفارش را بررسی می‌کنیم.
+         *
+         * این قسمت برای جلوگیری از مشکل duplicate meta
+         * است.
+         */
+        $found_is_woman_yes = false;
 
-        foreach ($orders as $order) {
+        foreach ($order->get_meta_data() as $meta) {
 
-            if (!$order instanceof WC_Order) {
+            if ($meta->key !== 'isWoman') {
                 continue;
             }
 
-            /*
-             * EXACT CHECK.
-             *
-             * no     -> rejected
-             * empty  -> rejected
-             * null   -> rejected
-             * 1      -> rejected
-             * true   -> rejected
-             *
-             * ONLY "yes" is accepted.
-             */
-            if (
-                $order->get_meta(
-                    'isWoman',
-                    true
-                ) !== 'yes'
-            ) {
-                continue;
+            if ((string) $meta->value === 'yes') {
+                $found_is_woman_yes = true;
+                break;
             }
-
-            /*
-             * Double-check status as well.
-             */
-            if (
-                $order->get_status() !== $status
-            ) {
-                continue;
-            }
-
-            $women_orders[] = $order;
         }
 
-        return $women_orders;
+        /*
+         * اگر حتی یک isWoman=yes وجود ندارد،
+         * سفارش اصلاً نباید نمایش داده شود.
+         */
+        if (!$found_is_woman_yes) {
+            continue;
+        }
+
+        $result[] = $order;
     }
+
+    return $result;
+}
 
 
     /**
